@@ -349,6 +349,44 @@ export function rescaleAntennas(newFieldSize) {
   state.previousFieldSize = newFieldSize;
 }
 
+export function addRandomAntennas(n, onChanged) {
+  const r = getRadius();
+  const available = state.maxAntennas - state.antennas.length;
+  n = Math.min(n, available);
+  if (n <= 0) return;
+
+  saveStateForUndo();
+
+  let added = 0;
+  for (let i = 0; i < n; i++) {
+    let placed = false;
+    for (let attempt = 0; attempt < 50; attempt++) {
+      let candidate = createVector(
+        r + Math.random() * (400 - 2 * r),
+        r + Math.random() * (400 - 2 * r)
+      );
+
+      if (isSnapToGrid()) candidate = snapToGrid(candidate);
+
+      // Clamp after snapping
+      candidate.x = Math.max(r, Math.min(400 - r, candidate.x));
+      candidate.y = Math.max(r, Math.min(400 - r, candidate.y));
+
+      const collision = state.antennas.some(ant =>
+        Math.hypot(candidate.x - ant.x, candidate.y - ant.y) < 2 * r
+      );
+      if (!collision) {
+        state.antennas.push(candidate);
+        added++;
+        placed = true;
+        break;
+      }
+    }
+  }
+
+  if (added > 0) onChanged();
+}
+
 export function getAntennaPositionsMeters() {
   return state.antennas.map(a => [canvasToMeters(a.x), canvasToMeters(a.y)]);
 }

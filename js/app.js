@@ -3,17 +3,20 @@ import {
   state, getWavelength, getDiameter, getFieldSize, getGridSize,
   getAngularRange, getFFTResolution, canvasToMeters,
   drawAntennaCanvas, handleMousePressed, handleMouseDragged,
-  handleMouseReleased, addAntenna, removeLastAntenna, removeAllAntennas,
-  toggleRemoveMode, undo, redo, rescaleAntennas, getAntennaPositionsMeters
+  handleMouseReleased, addAntenna, addRandomAntennas, removeLastAntenna,
+  removeAllAntennas, toggleRemoveMode, undo, redo, rescaleAntennas,
+  getAntennaPositionsMeters
 } from './antennaCanvas.js';
 import { drawUVPlane } from './uvPlane.js';
 import { renderPSF } from './psfRenderer.js';
+import { initConvolutionPanel, runConvolution, setCurrentImage } from './convolution.js';
 
 let uvCanvas;
 let psfCanvas;
 let psfWorker;
 let computeTimer = null;
 let isComputing = false;
+let latestPsfResult = null;
 
 // --- Debounce utility ---
 function debounce(fn, ms) {
@@ -30,10 +33,12 @@ function initWorker() {
   psfWorker.onmessage = (e) => {
     isComputing = false;
     hidePSFSpinner();
+    latestPsfResult = e.data;
     const vminAuto = document.getElementById("vmin-auto").checked;
     const vminManual = parseFloat(document.getElementById("vmin-manual").value);
     const userVmin = vminAuto ? null : Math.pow(10, vminManual);
     renderPSF(psfCanvas, e.data, userVmin);
+    runConvolution(e.data);
   };
   psfWorker.onerror = (err) => {
     isComputing = false;
@@ -107,6 +112,10 @@ window.setup = function() {
   document.getElementById("add-btn").addEventListener("click", () => addAntenna(onStateChanged));
   document.getElementById("remove-last-btn").addEventListener("click", () => removeLastAntenna(onStateChanged));
   document.getElementById("remove-all-btn").addEventListener("click", () => removeAllAntennas(onStateChanged));
+  document.getElementById("add-random-btn").addEventListener("click", () => {
+    const n = parseInt(document.getElementById("random-count").value) || 10;
+    addRandomAntennas(n, onStateChanged);
+  });
   document.getElementById("undo-btn").addEventListener("click", () => undo(onStateChanged));
   document.getElementById("redo-btn").addEventListener("click", () => redo(onStateChanged));
 
@@ -149,6 +158,19 @@ window.setup = function() {
       redo(onStateChanged);
       e.preventDefault();
     }
+  });
+
+  // Grid options toggle
+  document.getElementById("snap-toggle").addEventListener("change", () => {
+    document.getElementById("grid-options").style.display =
+      document.getElementById("snap-toggle").checked ? "flex" : "none";
+  });
+
+  // Convolution panel
+  initConvolutionPanel();
+  document.getElementById("conv-image-select").addEventListener("change", (e) => {
+    setCurrentImage(e.target.value);
+    if (latestPsfResult) runConvolution(latestPsfResult);
   });
 
   // Use noLoop + explicit redraw for efficiency

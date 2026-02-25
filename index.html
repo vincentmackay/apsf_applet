@@ -27,6 +27,8 @@
         <button id="undo-btn" title="Undo (Ctrl+Z)">&larr; Undo</button>
         <button id="redo-btn" title="Redo (Ctrl+Y)">Redo &rarr;</button>
         <span class="badge" id="antenna-count-badge"><span id="antenna-count">0</span> / 50</span>
+        <input type="number" id="random-count" value="10" min="1" max="50" style="width: 4em;" />
+        <button id="add-random-btn">+ Random</button>
       </div>
     </div>
 
@@ -53,15 +55,17 @@
         <label class="checkbox-label">
           <input type="checkbox" id="snap-toggle"> Snap to grid
         </label>
-        <label>Spacing (m)
-          <input type="number" id="grid-size" step="1" value="5.0" min="0.01" />
-        </label>
-        <label>Shape
-          <select id="grid-shape">
-            <option value="square">Square</option>
-            <option value="triangle">Triangle</option>
-          </select>
-        </label>
+        <div id="grid-options" style="display: none;">
+          <label>Spacing (m)
+            <input type="number" id="grid-size" step="1" value="5.0" min="0.01" />
+          </label>
+          <label>Shape
+            <select id="grid-shape">
+              <option value="square">Square</option>
+              <option value="triangle">Triangle</option>
+            </select>
+          </label>
+        </div>
       </div>
     </div>
 
@@ -77,6 +81,16 @@
             <option value="deg">degrees</option>
             <option value="arcmin">arcmin</option>
           </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Convolution -->
+    <div class="control-section">
+      <h3>Convolution</h3>
+      <div class="control-group">
+        <label>Image
+          <select id="conv-image-select"><option value="">Loading...</option></select>
         </label>
       </div>
     </div>
@@ -118,6 +132,13 @@
         <div id="psf-spinner" style="display: none;">
           <div class="spinner"></div>
         </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Convolved Image</h2>
+      <div class="psf-wrapper">
+        <canvas id="conv-canvas" width="400" height="400"></canvas>
       </div>
     </div>
   </div>
